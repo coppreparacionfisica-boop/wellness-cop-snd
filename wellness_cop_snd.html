@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wellness COP + SND — Seguimiento de Atletas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f3;color:#1a1a19;font-size:15px;line-height:1.5}
+  :root{
+    --bg:#ffffff;--bg2:#f5f5f3;--bg3:#efefec;
+    --text:#1a1a19;--text2:#6b6b67;--text3:#9b9b97;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.2);
+    --radius:8px;--radius-lg:12px;
+    --cop:#185FA5;--cop-bg:#E6F1FB;--cop-txt:#0C447C;
+    --snd:#854F0B;--snd-bg:#FAEEDA;--snd-txt:#633806;
+    --green:#1D9E75;--green-bg:#E1F5EE;--green-txt:#085041;
+    --amber:#EF9F27;--amber-bg:#FAEEDA;--amber-txt:#633806;
+    --red:#E24B4A;--red-bg:#FCEBEB;--red-txt:#791F1F;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1e1e1c;--bg2:#272725;--bg3:#303030;
+      --text:#f0ede8;--text2:#a0a09b;--text3:#6b6b67;
+      --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);
+      --cop-bg:#0c2e52;--cop-txt:#85b7eb;
+      --snd-bg:#3d2100;--snd-txt:#fac775;
+      --green-bg:#04342c;--green-txt:#9fe1cb;
+      --amber-bg:#412402;--amber-txt:#fac775;
+      --red-bg:#501313;--red-txt:#f09595;
+    }
+  }
+
+  .page{max-width:980px;margin:0 auto;padding:1.5rem 1rem 3rem}
+
+  /* Header */
+  .hdr{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;background:var(--bg);border-radius:var(--radius-lg);border:0.5px solid var(--border);margin-bottom:1rem;flex-wrap:wrap;gap:.75rem}
+  .hdr-left{display:flex;align-items:center;gap:10px}
+  .hdr-icon{width:38px;height:38px;background:var(--green-bg);border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .hdr-icon i{font-size:20px;color:var(--green)}
+  .hdr h1{font-size:17px;font-weight:600;color:var(--text)}
+  .hdr h1 span.cop{color:var(--cop)}
+  .hdr h1 span.snd{color:var(--snd)}
+  .hdr-meta{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+  .hdr-updated{font-size:11px;color:var(--text3)}
+
+  /* Org toggle */
+  .org-bar{display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap}
+  .org-bar label{font-size:12px;color:var(--text2);font-weight:500}
+  .org-toggle{display:flex;border:0.5px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+  .org-btn{padding:6px 18px;font-size:12px;font-weight:500;border:none;cursor:pointer;background:var(--bg);color:var(--text2)}
+  .org-btn:not(:last-child){border-right:0.5px solid var(--border)}
+  .org-btn.act-all{background:var(--bg3);color:var(--text);font-weight:600}
+  .org-btn.act-cop{background:var(--cop);color:#fff}
+  .org-btn.act-snd{background:var(--snd);color:#fff}
+  .org-stats{font-size:11px;color:var(--text3)}
+
+  /* Filters */
+  .filters-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem;align-items:center;padding:.6rem .875rem;background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border)}
+  .filters-bar label{font-size:11px;color:var(--text2);font-weight:500}
+  .filters-bar select,.filters-bar input[type=date]{font-size:11px;padding:4px 7px;height:28px;border:0.5px solid var(--border2);border-radius:6px;background:var(--bg);color:var(--text);outline:none}
+  .filters-bar select:focus,.filters-bar input:focus{border-color:var(--cop)}
+  .sep{width:0.5px;height:18px;background:var(--border);margin:0 3px}
+  .btn{padding:5px 12px;height:28px;font-size:11px;border:0.5px solid var(--border2);border-radius:6px;background:var(--bg);color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+  .btn:hover{background:var(--bg3);color:var(--text)}
+  #filter-count{font-size:11px;color:var(--text3);margin-left:auto}
+
+  /* Tabs */
+  .tabs{display:flex;gap:2px;border-bottom:0.5px solid var(--border);margin-bottom:1rem}
+  .tab{display:flex;align-items:center;gap:5px;padding:8px 14px;font-size:12px;background:none;border:none;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab i{font-size:14px}
+  .tab.act{color:var(--cop);border-bottom-color:var(--cop);font-weight:600}
+  .tab:hover:not(.act){color:var(--text)}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1rem}
+  @media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:.875rem 1rem;position:relative;overflow:hidden}
+  .kpi-accent{position:absolute;left:0;top:0;bottom:0;width:3px}
+  .kpi .lbl{font-size:11px;color:var(--text2);margin-bottom:5px;display:flex;align-items:center;gap:4px}
+  .kpi .val{font-size:26px;font-weight:600;line-height:1}
+  .kpi .sub{font-size:11px;color:var(--text2);margin-top:4px}
+
+  /* Panels */
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+  @media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  .panel{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:.875rem 1rem;margin-bottom:10px}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+  .panel-hdr h3{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:5px}
+  .panel-hdr h3 i{font-size:14px;color:var(--text2)}
+  .hint{font-size:11px;color:var(--text3)}
+
+  /* Semáforo */
+  .sem-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:1px;margin-bottom:10px}
+  .sem-bar div{min-width:2px}
+  .sem-counts{display:flex;gap:12px;font-size:11px;margin-bottom:8px}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+  .dot-v{background:var(--green)}.dot-a{background:var(--amber)}.dot-r{background:var(--red)}
+
+  /* Dim bars */
+  .dim-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .dim-row .name{font-size:12px;color:var(--text2);width:120px;flex-shrink:0}
+  .dim-row .track{flex:1;height:7px;background:var(--bg2);border-radius:4px;overflow:hidden}
+  .dim-row .fill{height:100%;border-radius:4px;transition:width .5s ease}
+  .dim-row .score{font-size:12px;font-weight:600;color:var(--text);width:24px;text-align:right}
+  .dim-row .ref{font-size:10px;color:var(--text3);width:16px}
+
+  /* Badges + Pills */
+  .badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .badge-verde{background:var(--green-bg);color:var(--green-txt)}
+  .badge-amarillo{background:var(--amber-bg);color:var(--amber-txt)}
+  .badge-rojo{background:var(--red-bg);color:var(--red-txt)}
+  .pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:20px;font-size:10px;font-weight:600}
+  .pill-cop{background:var(--cop-bg);color:var(--cop-txt)}
+  .pill-snd{background:var(--snd-bg);color:var(--snd-txt)}
+
+  /* Table */
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;padding:7px 8px;background:var(--bg2);font-weight:600;font-size:11px;color:var(--text2);border-bottom:0.5px solid var(--border);white-space:nowrap}
+  td{padding:6px 8px;border-bottom:0.5px solid var(--border);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tr:hover td{background:var(--bg2)}
+  .sort-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:10px;padding:0 2px}
+  .heat{display:inline-block;width:22px;height:22px;border-radius:4px;text-align:center;line-height:22px;font-size:11px;font-weight:600}
+
+  /* Avatar */
+  .avatar{display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:600;flex-shrink:0}
+
+  /* Search */
+  .search-box{display:flex;align-items:center;gap:6px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:5px 10px}
+  .search-box i{font-size:14px;color:var(--text2)}
+  .search-box input{border:none;background:none;outline:none;font-size:12px;color:var(--text);width:160px}
+
+  /* Alert cards */
+  .alert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:4px}
+  .alert-card{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg2);border-left:3px solid var(--red)}
+
+  /* Empty */
+  .empty{text-align:center;padding:2.5rem;color:var(--text2);font-size:13px}
+  .empty i{font-size:30px;display:block;margin-bottom:.5rem;color:var(--text3)}
+
+  /* Comparativa cards */
+  .comp-card{border-left-width:3px;border-left-style:solid}
+  .comp-legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:11px;color:var(--text2)}
+
+  /* COP vs SND */
+  .org-panel-top{border-top-width:3px;border-top-style:solid;border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg)}
+
+  /* Chart wrapper */
+  .chart-wrap{position:relative;width:100%}
+
+  /* Footer */
+  .footer{text-align:center;padding:2rem 0 .5rem;font-size:11px;color:var(--text3)}
+
+  /* Responsive tabs */
+  @media(max-width:560px){
+    .tab span{display:none}
+    .tab{padding:8px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-icon"><i class="ti ti-heartbeat"></i></div>
+    <div>
+      <h1>Wellness <span class="cop">COP</span> <span style="color:var(--text3);font-weight:400">+</span> <span class="snd">SND</span></h1>
+      <div class="hdr-updated">Comité Olímpico Paraguayo · Secretaría Nacional de Deportes</div>
+    </div>
+  </div>
+  <div class="hdr-meta">
+    <span class="live-dot"></span>
+    <span id="last-update">Cargando...</span>
+  </div>
+</div>
+
+<div class="org-bar">
+  <label>Organización:</label>
+  <div class="org-toggle">
+    <button class="org-btn act-all" id="btn-all" onclick="setOrg('all',this)">Todas</button>
+    <button class="org-btn" id="btn-cop" onclick="setOrg('COP',this)"><i class="ti ti-shield" style="font-size:12px;margin-right:3px"></i>COP</button>
+    <button class="org-btn" id="btn-snd" onclick="setOrg('SND',this)"><i class="ti ti-building" style="font-size:12px;margin-right:3px"></i>SND</button>
+  </div>
+  <span class="org-stats" id="org-stats"></span>
+</div>
+
+<div class="filters-bar">
+  <i class="ti ti-filter" style="font-size:13px;color:var(--text2)"></i>
+  <label>Desde</label><input type="date" id="f-desde" onchange="render()">
+  <label>Hasta</label><input type="date" id="f-hasta" onchange="render()">
+  <div class="sep"></div>
+  <label>Semana</label><select id="f-semana" onchange="render()"><option value="">Todas</option></select>
+  <label>Mes</label><select id="f-mes" onchange="render()"><option value="">Todos</option></select>
+  <div class="sep"></div>
+  <label>Deporte</label><select id="f-deporte" onchange="render()"><option value="">Todos</option></select>
+  <label>Atleta</label><select id="f-atleta" onchange="render()"><option value="">Todos</option></select>
+  <div class="sep"></div>
+  <button class="btn" onclick="clearFilters()"><i class="ti ti-x" style="font-size:11px"></i> Limpiar</button>
+  <span id="filter-count"></span>
+</div>
+
+<div class="tabs">
+  <button class="tab act" onclick="switchTab('resumen',this)"><i class="ti ti-layout-dashboard"></i><span>Resumen</span></button>
+  <button class="tab" onclick="switchTab('copvssnd',this)"><i class="ti ti-arrows-exchange"></i><span>COP vs SND</span></button>
+  <button class="tab" onclick="switchTab('tabla',this)"><i class="ti ti-table"></i><span>Tabla</span></button>
+  <button class="tab" onclick="switchTab('atleta',this)"><i class="ti ti-user"></i><span>Individual</span></button>
+  <button class="tab" onclick="switchTab('comparativa',this)"><i class="ti ti-chart-dots"></i><span>Comparativa</span></button>
+</div>
+
+<!-- RESUMEN -->
+<div id="tab-resumen">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="panel-hdr"><h3><i class="ti ti-chart-bar"></i>Score por deporte</h3><span class="hint">promedio /25</span></div>
+      <div class="chart-wrap" id="cw-dep" style="height:240px"><canvas id="chartDep" role="img" aria-label="Score por deporte">Score por deporte</canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><h3><i class="ti ti-circle-half-2"></i>Estado del plantel</h3></div>
+      <div id="sem-visual"></div>
+      <div class="chart-wrap" style="height:150px"><canvas id="chartSem" role="img" aria-label="Distribución semáforo">Semáforo</canvas></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><h3><i class="ti ti-trending-up"></i>Tendencia diaria</h3><span class="hint">promedio /25 · punteado = umbral óptimo (22)</span></div>
+    <div class="chart-wrap" style="height:170px"><canvas id="chartTend" role="img" aria-label="Tendencia diaria">Tendencia</canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><h3><i class="ti ti-adjustments"></i>Dimensiones promedio del grupo</h3><span class="hint">escala 1–5</span></div>
+    <div id="dimBars"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><h3><i class="ti ti-alert-triangle" style="color:var(--red)"></i>Atletas en alerta roja</h3><span class="hint" id="alertas-count"></span></div>
+    <div id="alertas-list"></div>
+  </div>
+</div>
+
+<!-- COP vs SND -->
+<div id="tab-copvssnd" style="display:none">
+  <div class="grid2" id="org-kpis-grid"></div>
+  <div class="panel">
+    <div class="panel-hdr"><h3><i class="ti ti-radar"></i>Dimensiones — COP vs SND</h3><span class="hint">escala 1–5</span></div>
+    <div class="comp-legend">
+      <span><span style="display:inline-block;width:20px;height:3px;background:var(--cop);border-radius:2px"></span>COP</span>
+      <span><span style="display:inline-block;width:20px;height:3px;background:var(--snd);border-radius:2px"></span>SND</span>
+    </div>
+    <div class="chart-wrap" style="height:260px"><canvas id="chartRadar" role="img" aria-label="Radar COP vs SND">Radar</canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><h3><i class="ti ti-chart-bar"></i>Score por deporte — COP vs SND</h3></div>
+    <div class="chart-wrap" id="cw-dep-comp" style="height:200px"><canvas id="chartDepComp" role="img" aria-label="Score por deporte comparado">Deportes</canvas></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><h3><i class="ti ti-trending-up"></i>Tendencia — COP vs SND</h3></div>
+    <div class="comp-legend">
+      <span><span style="display:inline-block;width:20px;height:3px;background:var(--cop);border-radius:2px"></span>COP</span>
+      <span><span style="display:inline-block;width:20px;height:3px;background:var(--snd);border-radius:2px;border:none;background-image:repeating-linear-gradient(90deg,var(--snd) 0,var(--snd) 5px,transparent 5px,transparent 9px)"></span>SND</span>
+    </div>
+    <div class="chart-wrap" style="height:170px"><canvas id="chartTendComp" role="img" aria-label="Tendencia comparada">Tendencia comparada</canvas></div>
+  </div>
+</div>
+
+<!-- TABLA -->
+<div id="tab-tabla" style="display:none">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;gap:8px;flex-wrap:wrap">
+    <div class="search-box">
+      <i class="ti ti-search"></i>
+      <input type="text" id="tbl-search" placeholder="Buscar atleta o deporte..." oninput="renderTabla(filtered())">
+    </div>
+    <span id="tbl-count" style="font-size:11px;color:var(--text3)"></span>
+  </div>
+  <div class="panel" style="padding:.75rem">
+    <div class="tbl-wrap">
+      <table style="table-layout:auto">
+        <thead><tr>
+          <th>Org.</th>
+          <th>Atleta <button class="sort-btn" onclick="sortTable('nombre')" title="Ordenar">▲▼</button></th>
+          <th>Deporte <button class="sort-btn" onclick="sortTable('deporte')" title="Ordenar">▲▼</button></th>
+          <th>Fecha <button class="sort-btn" onclick="sortTable('fecha')" title="Ordenar">▲▼</button></th>
+          <th style="width:34px;text-align:center" title="Sueño">💤</th>
+          <th style="width:34px;text-align:center" title="Fatiga">⚡</th>
+          <th style="width:34px;text-align:center" title="Dolor muscular">🦴</th>
+          <th style="width:34px;text-align:center" title="Estrés">🧠</th>
+          <th style="width:34px;text-align:center" title="Estado de ánimo">😊</th>
+          <th>Total <button class="sort-btn" onclick="sortTable('total')" title="Ordenar">▲▼</button></th>
+          <th>Estado</th>
+        </tr></thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- INDIVIDUAL -->
+<div id="tab-atleta" style="display:none">
+  <div class="filters-bar" style="margin-bottom:.75rem">
+    <i class="ti ti-user" style="font-size:13px;color:var(--text2)"></i>
+    <label>Atleta</label>
+    <select id="ind-atleta" onchange="renderIndividual()"><option value="">— seleccionar —</option></select>
+    <div class="sep"></div>
+    <label>Agrupar</label>
+    <select id="ind-agrupacion" onchange="renderIndividual()">
+      <option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option>
+    </select>
+    <label>Métrica</label>
+    <select id="ind-metrica" onchange="renderIndividual()">
+      <option value="total">Score total</option><option value="sueno">Sueño</option>
+      <option value="fatiga">Fatiga</option><option value="dolor">Dolor</option>
+      <option value="estres">Estrés</option><option value="animo">Ánimo</option>
+    </select>
+  </div>
+  <div id="ind-content"><div class="empty"><i class="ti ti-user-search"></i>Seleccioná un atleta para ver su evolución</div></div>
+</div>
+
+<!-- COMPARATIVA -->
+<div id="tab-comparativa" style="display:none">
+  <div class="filters-bar" style="margin-bottom:.75rem">
+    <i class="ti ti-users" style="font-size:13px;color:var(--text2)"></i>
+    <label>Atleta 1</label><select id="comp-a1" onchange="renderComparativa()"><option value="">—</option></select>
+    <label>Atleta 2</label><select id="comp-a2" onchange="renderComparativa()"><option value="">—</option></select>
+    <label>Atleta 3</label><select id="comp-a3" onchange="renderComparativa()"><option value="">—</option></select>
+    <div class="sep"></div>
+    <label>Métrica</label>
+    <select id="comp-metrica" onchange="renderComparativa()">
+      <option value="total">Score total</option><option value="sueno">Sueño</option>
+      <option value="fatiga">Fatiga</option><option value="dolor">Dolor</option>
+      <option value="estres">Estrés</option><option value="animo">Ánimo</option>
+    </select>
+  </div>
+  <div id="comp-content"><div class="empty"><i class="ti ti-chart-dots"></i>Seleccioná al menos 2 atletas para comparar</div></div>
+</div>
+
+<div class="footer">Dashboard Wellness · COP + SND · Paraguay · <span id="footer-year"></span></div>
+</div>
+
+<script>
+document.getElementById('footer-year').textContent=new Date().getFullYear();
+document.getElementById('last-update').textContent='Datos al '+new Date().toLocaleDateString('es-PY',{day:'2-digit',month:'short',year:'numeric'});
+
+const COP_RAW=[
+  {fecha:"2026-06-05",nombre:"Gonzalo Melgarejo",deporte:"Voley Playa",sueno:4,fatiga:4,dolor:4,estres:3,animo:5,total:20},
+  {fecha:"2026-06-05",nombre:"Matías Yegros",deporte:"Voley Playa",sueno:4,fatiga:3,dolor:3,estres:1,animo:4,total:15},
+  {fecha:"2026-06-08",nombre:"Gabriela Alejandra Narváez",deporte:"Judo",sueno:4,fatiga:2,dolor:2,estres:5,animo:2,total:15},
+  {fecha:"2026-06-08",nombre:"Paloma Narváez",deporte:"Judo",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Gustavo Silvero",deporte:"Golf",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Edgar Ezequiel Cabrera Franco",deporte:"Golf",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Alejandro Echague",deporte:"Golf",sueno:4,fatiga:3,dolor:2,estres:3,animo:5,total:17},
+  {fecha:"2026-06-08",nombre:"Alice Hahn",deporte:"Ciclismo",sueno:4,fatiga:3,dolor:3,estres:3,animo:5,total:18},
+  {fecha:"2026-06-08",nombre:"Matías Yegros",deporte:"Voley Playa",sueno:4,fatiga:3,dolor:2,estres:1,animo:5,total:15},
+  {fecha:"2026-06-08",nombre:"Maximiliano Pérez",deporte:"Voley Playa",sueno:3,fatiga:3,dolor:3,estres:3,animo:4,total:16},
+  {fecha:"2026-06-08",nombre:"Laura Ovelar",deporte:"Voley Playa",sueno:3,fatiga:2,dolor:1,estres:1,animo:5,total:12},
+  {fecha:"2026-06-08",nombre:"Denisse Alvarez",deporte:"Voley Playa",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Fiorella Ayelén Núñez Quintana",deporte:"Voley Playa",sueno:4,fatiga:3,dolor:3,estres:4,animo:4,total:18},
+  {fecha:"2026-06-08",nombre:"Alex Santino Núñez Vera",deporte:"Tenis",sueno:2,fatiga:3,dolor:5,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Daniel Riveros",deporte:"Ciclismo",sueno:4,fatiga:4,dolor:5,estres:5,animo:4,total:22},
+  {fecha:"2026-06-08",nombre:"Cristiane Añasco",deporte:"Natación",sueno:4,fatiga:4,dolor:3,estres:3,animo:5,total:19},
+  {fecha:"2026-06-08",nombre:"Matías Añasco",deporte:"Natación",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Nicolas Villalba",deporte:"Remo",sueno:3,fatiga:3,dolor:4,estres:4,animo:4,total:18},
+  {fecha:"2026-06-08",nombre:"Alejandro Camacho",deporte:"Remo",sueno:5,fatiga:3,dolor:3,estres:3,animo:5,total:19},
+  {fecha:"2026-06-08",nombre:"Alejandra Alonso",deporte:"Remo",sueno:5,fatiga:3,dolor:3,estres:3,animo:4,total:18},
+  {fecha:"2026-06-08",nombre:"Rocío Bordón",deporte:"Remo",sueno:3,fatiga:2,dolor:1,estres:3,animo:4,total:13},
+  {fecha:"2026-06-08",nombre:"Gustavo Ayala",deporte:"Taekwondo Combate",sueno:4,fatiga:5,dolor:5,estres:4,animo:4,total:22},
+  {fecha:"2026-06-08",nombre:"Mia Parini",deporte:"Clavados",sueno:4,fatiga:4,dolor:5,estres:3,animo:4,total:20},
+  {fecha:"2026-06-08",nombre:"Agustina Lopez",deporte:"Remo",sueno:3,fatiga:2,dolor:2,estres:3,animo:4,total:14},
+  {fecha:"2026-06-08",nombre:"Bianca Wollmeister",deporte:"Remo",sueno:4,fatiga:2,dolor:3,estres:2,animo:2,total:13},
+  {fecha:"2026-06-08",nombre:"Adriana Sanabria",deporte:"Remo",sueno:4,fatiga:3,dolor:3,estres:2,animo:2,total:14},
+  {fecha:"2026-06-08",nombre:"Alex Morel",deporte:"Halterofilia",sueno:4,fatiga:3,dolor:3,estres:3,animo:3,total:16},
+  {fecha:"2026-06-08",nombre:"Thais Vázquez",deporte:"Taekwondo Combate",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Arami Insfran",deporte:"Clavados",sueno:3,fatiga:3,dolor:5,estres:3,animo:4,total:18},
+  {fecha:"2026-06-08",nombre:"Bianca Ramirez",deporte:"Halterofilia",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Arturo Iglesia",deporte:"Halterofilia",sueno:4,fatiga:3,dolor:4,estres:4,animo:4,total:19},
+  {fecha:"2026-06-08",nombre:"Lucia Martínez",deporte:"Remo",sueno:4,fatiga:3,dolor:3,estres:3,animo:3,total:16},
+  {fecha:"2026-06-08",nombre:"Fany Figueredo",deporte:"Taekwondo Combate",sueno:4,fatiga:5,dolor:4,estres:3,animo:5,total:21},
+  {fecha:"2026-06-08",nombre:"Camila Candia",deporte:"Clavados",sueno:4,fatiga:3,dolor:3,estres:1,animo:4,total:15},
+  {fecha:"2026-06-08",nombre:"Gonzalo Ruiz Diaz",deporte:"Remo",sueno:2,fatiga:2,dolor:2,estres:3,animo:3,total:12},
+  {fecha:"2026-06-08",nombre:"Giuliano Franchella",deporte:"Remo",sueno:4,fatiga:3,dolor:2,estres:3,animo:4,total:16},
+  {fecha:"2026-06-08",nombre:"Alan Arce",deporte:"Remo",sueno:4,fatiga:2,dolor:3,estres:3,animo:4,total:16},
+  {fecha:"2026-06-08",nombre:"Valentino Balzarini",deporte:"Remo",sueno:4,fatiga:1,dolor:3,estres:2,animo:4,total:14},
+  {fecha:"2026-06-08",nombre:"Janine Hanspach",deporte:"Esgrima",sueno:4,fatiga:5,dolor:5,estres:4,animo:4,total:22},
+  {fecha:"2026-06-08",nombre:"Paula Gallardo",deporte:"Esgrima",sueno:2,fatiga:2,dolor:4,estres:2,animo:2,total:12},
+  {fecha:"2026-06-08",nombre:"Evelyn Viveros",deporte:"Patinaje Artístico",sueno:4,fatiga:5,dolor:5,estres:4,animo:5,total:23},
+  {fecha:"2026-06-08",nombre:"Gonzalo Ruiz G.",deporte:"Esgrima",sueno:4,fatiga:4,dolor:4,estres:4,animo:4,total:20},
+  {fecha:"2026-06-08",nombre:"Jimena Cabrera",deporte:"Esgrima",sueno:4,fatiga:4,dolor:4,estres:5,animo:4,total:21},
+  {fecha:"2026-06-08",nombre:"Mairaht Seki",deporte:"Patinaje Velocidad",sueno:4,fatiga:3,dolor:2,estres:3,animo:4,total:16},
+  {fecha:"2026-06-08",nombre:"Betania Medina",deporte:"Taekwondo Combate",sueno:3,fatiga:3,dolor:3,estres:2,animo:3,total:14},
+  {fecha:"2026-06-08",nombre:"Sol Gomez",deporte:"Bochas",sueno:3,fatiga:3,dolor:3,estres:3,animo:5,total:17},
+  {fecha:"2026-06-08",nombre:"Ludmila Romano",deporte:"Patinaje Velocidad",sueno:3,fatiga:3,dolor:3,estres:3,animo:4,total:16},
+  {fecha:"2026-06-08",nombre:"Sofia Galeano",deporte:"Patinaje Velocidad",sueno:4,fatiga:3,dolor:3,estres:4,animo:4,total:18},
+  {fecha:"2026-06-08",nombre:"Valeria Gavilán",deporte:"Patinaje Velocidad",sueno:4,fatiga:2,dolor:3,estres:5,animo:4,total:18},
+  {fecha:"2026-06-08",nombre:"Eduardo Zarate",deporte:"Patinaje Velocidad",sueno:4,fatiga:3,dolor:3,estres:3,animo:5,total:18},
+  {fecha:"2026-06-08",nombre:"Edgar Benítez",deporte:"Judo",sueno:5,fatiga:5,dolor:5,estres:4,animo:4,total:23},
+  {fecha:"2026-06-08",nombre:"Matías Ramirez",deporte:"Remo",sueno:2,fatiga:1,dolor:1,estres:4,animo:5,total:13},
+  {fecha:"2026-06-08",nombre:"Bianca Flores",deporte:"Halterofilia",sueno:3,fatiga:2,dolor:2,estres:3,animo:4,total:14},
+  {fecha:"2026-06-08",nombre:"Igor Quiring",deporte:"Halterofilia",sueno:4,fatiga:4,dolor:3,estres:2,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Sofia Danilova",deporte:"Bmx Race",sueno:1,fatiga:2,dolor:3,estres:2,animo:2,total:10},
+  {fecha:"2026-06-08",nombre:"Enzo Herrara",deporte:"Tiro con Arco Junior",sueno:4,fatiga:3,dolor:4,estres:5,animo:4,total:20},
+  {fecha:"2026-06-08",nombre:"Mauricio Mora",deporte:"Tiro con Arco Junior",sueno:4,fatiga:3,dolor:3,estres:2,animo:3,total:15},
+  {fecha:"2026-06-08",nombre:"Luna Fernandez",deporte:"Tiro con Arco Junior",sueno:4,fatiga:4,dolor:4,estres:3,animo:4,total:19},
+  {fecha:"2026-06-08",nombre:"Matías Caballero",deporte:"Tiro con Arco Junior",sueno:2,fatiga:3,dolor:4,estres:3,animo:5,total:17},
+  {fecha:"2026-06-08",nombre:"Fátima Terra",deporte:"Karting",sueno:3,fatiga:4,dolor:5,estres:3,animo:4,total:19},
+  {fecha:"2026-06-08",nombre:"Lucas Acuña",deporte:"Karting",sueno:3,fatiga:3,dolor:4,estres:3,animo:5,total:18},
+  {fecha:"2026-06-08",nombre:"Elías Villaalta",deporte:"Karting",sueno:3,fatiga:5,dolor:5,estres:5,animo:4,total:22},
+  {fecha:"2026-06-08",nombre:"Renata Pistilli",deporte:"Hockey",sueno:3,fatiga:3,dolor:4,estres:4,animo:3,total:17},
+  {fecha:"2026-06-08",nombre:"Victoria Penayo",deporte:"Hockey",sueno:5,fatiga:4,dolor:4,estres:5,animo:5,total:23},
+  {fecha:"2026-06-08",nombre:"Carlota Florentín",deporte:"Hockey",sueno:2,fatiga:3,dolor:3,estres:5,animo:3,total:16},
+  {fecha:"2026-06-08",nombre:"Abigail Duarte",deporte:"Hockey",sueno:2,fatiga:4,dolor:3,estres:1,animo:2,total:12},
+  {fecha:"2026-06-08",nombre:"Julieta Velázquez",deporte:"Hockey",sueno:4,fatiga:3,dolor:5,estres:4,animo:4,total:20},
+  {fecha:"2026-06-08",nombre:"Ximena Doldan",deporte:"Hockey",sueno:4,fatiga:3,dolor:4,estres:2,animo:4,total:17},
+  {fecha:"2026-06-08",nombre:"Micaela Gomez",deporte:"Hockey",sueno:3,fatiga:3,dolor:3,estres:2,animo:2,total:13},
+  {fecha:"2026-06-08",nombre:"Victoria Iglesias",deporte:"Hockey",sueno:3,fatiga:3,dolor:4,estres:3,animo:3,total:16},
+  {fecha:"2026-06-08",nombre:"Giovanna Gamarra",deporte:"Hockey",sueno:3,fatiga:3,dolor:3,estres:3,animo:4,total:16},
+  {fecha:"2026-06-08",nombre:"Agustina Ramos",deporte:"Hockey",sueno:3,fatiga:3,dolor:3,estres:2,animo:4,total:15},
+  {fecha:"2026-06-08",nombre:"Estrellita Lopez",deporte:"Hockey",sueno:2,fatiga:3,dolor:3,estres:3,animo:4,total:15},
+  {fecha:"2026-06-08",nombre:"Guadalupe Torres",deporte:"Tiro con Arco Adulto",sueno:4,fatiga:5,dolor:5,estres:4,animo:4,total:22},
+  {fecha:"2026-06-08",nombre:"Cristian Amarilla",deporte:"Tiro con Arco Adulto",sueno:2,fatiga:2,dolor:3,estres:3,animo:4,total:14},
+  {fecha:"2026-06-08",nombre:"Hector Torres",deporte:"Tiro con Arco Adulto",sueno:5,fatiga:4,dolor:4,estres:3,animo:5,total:21},
+  {fecha:"2026-06-08",nombre:"Micaela Tapia",deporte:"Tiro con Arco Junior",sueno:4,fatiga:4,dolor:3,estres:3,animo:5,total:19},
+  {fecha:"2026-06-08",nombre:"Celeste Acuña",deporte:"Hockey",sueno:4,fatiga:2,dolor:4,estres:2,animo:3,total:15},
+  {fecha:"2026-06-08",nombre:"Amira Portillo",deporte:"Hockey",sueno:4,fatiga:5,dolor:4,estres:3,animo:4,total:20},
+  {fecha:"2026-06-09",nombre:"Catalina Delmas",deporte:"Tenis",sueno:4,fatiga:4,dolor:4,estres:3,animo:4,total:19},
+  {fecha:"2026-06-09",nombre:"Leila Britez",deporte:"Tenis",sueno:4,fatiga:5,dolor:4,estres:4,animo:5,total:22},
+  {fecha:"2026-06-09",nombre:"Aline Aveiro",deporte:"Tenis",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-09",nombre:"Victoria Lopez",deporte:"Tenis",sueno:4,fatiga:4,dolor:5,estres:3,animo:4,total:20},
+  {fecha:"2026-06-09",nombre:"Álvaro Rivas",deporte:"Boxeo",sueno:3,fatiga:2,dolor:3,estres:2,animo:5,total:15},
+  {fecha:"2026-06-09",nombre:"Alejandro Méreles",deporte:"Boxeo",sueno:2,fatiga:4,dolor:4,estres:3,animo:4,total:17},
+  {fecha:"2026-06-09",nombre:"Minerva Magali Montiel Méreles",deporte:"Boxeo",sueno:4,fatiga:3,dolor:4,estres:4,animo:4,total:19},
+  {fecha:"2026-06-09",nombre:"Laura Ovelar",deporte:"Voley Playa",sueno:4,fatiga:1,dolor:1,estres:1,animo:5,total:12},
+  {fecha:"2026-06-09",nombre:"Gabriela Alejandra Narváez",deporte:"Judo",sueno:2,fatiga:3,dolor:4,estres:2,animo:2,total:13},
+  {fecha:"2026-06-09",nombre:"Paloma Narváez",deporte:"Judo",sueno:4,fatiga:2,dolor:2,estres:3,animo:4,total:15},
+  {fecha:"2026-06-09",nombre:"Alex Santino Núñez Vera",deporte:"Tenis",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-09",nombre:"Pablo Vera",deporte:"Lucha",sueno:3,fatiga:4,dolor:2,estres:4,animo:4,total:17},
+  {fecha:"2026-06-09",nombre:"Martin Vera",deporte:"Ecuestre",sueno:3,fatiga:3,dolor:4,estres:2,animo:4,total:16},
+  {fecha:"2026-06-09",nombre:"Sophia Vargas",deporte:"Ecuestre",sueno:4,fatiga:3,dolor:4,estres:3,animo:4,total:18},
+  {fecha:"2026-06-09",nombre:"Sol Jiménez",deporte:"Ecuestre",sueno:4,fatiga:3,dolor:4,estres:2,animo:3,total:16},
+  {fecha:"2026-06-09",nombre:"Valeria Jiménez",deporte:"Ecuestre",sueno:5,fatiga:3,dolor:3,estres:2,animo:4,total:17},
+  {fecha:"2026-06-09",nombre:"Maximiliano Monges",deporte:"Skateboard",sueno:5,fatiga:5,dolor:5,estres:5,animo:5,total:25},
+  {fecha:"2026-06-09",nombre:"Bianca Wollmeister",deporte:"Remo",sueno:3,fatiga:2,dolor:2,estres:3,animo:2,total:12},
+  {fecha:"2026-06-09",nombre:"Gustavo Ayala",deporte:"Taekwondo Combate",sueno:4,fatiga:3,dolor:4,estres:4,animo:4,total:19},
+  {fecha:"2026-06-09",nombre:"Nicolas Villalba",deporte:"Remo",sueno:3,fatiga:2,dolor:2,estres:4,animo:4,total:15},
+  {fecha:"2026-06-09",nombre:"Alejandro Camacho",deporte:"Remo",sueno:5,fatiga:3,dolor:3,estres:3,animo:5,total:19},
+  {fecha:"2026-06-09",nombre:"Eduardo Vázquez",deporte:"Remo",sueno:4,fatiga:2,dolor:3,estres:3,animo:4,total:16},
+  {fecha:"2026-06-09",nombre:"Lucas Monges",deporte:"Remo",sueno:4,fatiga:3,dolor:3,estres:3,animo:4,total:17},
+  {fecha:"2026-06-09",nombre:"Lucia Martínez",deporte:"Remo",sueno:4,fatiga:3,dolor:2,estres:3,animo:3,total:15},
+  {fecha:"2026-06-09",nombre:"Gonzalo Ruiz Diaz",deporte:"Remo",sueno:3,fatiga:3,dolor:2,estres:3,animo:4,total:15},
+  {fecha:"2026-06-09",nombre:"Matías Ramirez",deporte:"Remo",sueno:5,fatiga:1,dolor:1,estres:3,animo:5,total:15}
+].map(r=>({...r,org:'COP'}));
+
+const SND_RAW=[
+  {fecha:"2026-06-09",nombre:"Gonzalo Ruiz Diaz",deporte:"Remo",sueno:3,fatiga:3,dolor:2,estres:3,animo:4,total:15,org:'SND'},
+  {fecha:"2026-06-09",nombre:"Matías Ramirez",deporte:"Remo",sueno:5,fatiga:1,dolor:1,estres:3,animo:5,total:15,org:'SND'},
+  {fecha:"2026-06-09",nombre:"Prueba 1",deporte:"Voley Playa",sueno:3,fatiga:4,dolor:2,estres:2,animo:5,total:16,org:'SND'}
+];
+
+const ALL_RAW=[...COP_RAW,...SND_RAW];
+const DIMS=[{k:'sueno',l:'Sueño'},{k:'fatiga',l:'Fatiga'},{k:'dolor',l:'Dolor muscular'},{k:'estres',l:'Estrés'},{k:'animo',l:'Estado de ánimo'}];
+const PAL=['#185FA5','#1D9E75','#854F0B'];
+let chDep=null,chSem=null,chTend=null,chRadar=null,chDepComp=null,chTendComp=null,chInd=null,chComp=null;
+let tblSort={col:'fecha',dir:-1};
+let activeOrg='all';
+
+const sem=t=>t>=22?'verde':t>=18?'amarillo':'rojo';
+const semL=t=>t>=22?'Verde':t>=18?'Amarillo':'Rojo';
+const semC=t=>t>=22?'#1D9E75':t>=18?'#EF9F27':'#E24B4A';
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const wk=d=>{const dt=new Date(d),j=new Date(dt.getFullYear(),0,1);return 'S'+Math.ceil(((dt-j)/86400000+j.getDay()+1)/7)};
+const mes=d=>['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][new Date(d).getMonth()]+' '+new Date(d).getFullYear();
+const ini=n=>n.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+const abg=n=>{const c=['#E6F1FB','#E1F5EE','#FAEEDA','#FBEAF0','#EEEDFE','#FAECE7'];return c[n.charCodeAt(0)%c.length]};
+const atxt=n=>{const c=['#0C447C','#085041','#633806','#72243E','#3C3489','#712B13'];return c[n.charCodeAt(0)%c.length]};
+const orgC=o=>o==='COP'?'#185FA5':'#854F0B';
+const orgBg=o=>o==='COP'?'#E6F1FB':'#FAEEDA';
+const orgTxt=o=>o==='COP'?'#0C447C':'#633806';
+
+function setOrg(org,btn){
+  activeOrg=org;
+  document.querySelectorAll('.org-btn').forEach(b=>{b.className='org-btn'});
+  btn.classList.add(org==='all'?'act-all':org==='COP'?'act-cop':'act-snd');
+  rebuildFilters();render();
+}
+function srcData(){return activeOrg==='COP'?COP_RAW:activeOrg==='SND'?SND_RAW:ALL_RAW}
+
+function rebuildFilters(){
+  const base=srcData();
+  const dpts=[...new Set(base.map(r=>r.deporte))].sort();
+  const atls=[...new Set(base.map(r=>r.nombre))].sort();
+  const sems=[...new Set(base.map(r=>wk(r.fecha)))].sort();
+  const mes_=[...new Set(base.map(r=>mes(r.fecha)))];
+  [['f-deporte',dpts],['f-atleta',atls]].forEach(([id,arr])=>{
+    const el=document.getElementById(id),pv=el.value;
+    el.innerHTML='<option value="">Todos</option>';
+    arr.forEach(v=>{el.innerHTML+=`<option value="${v}">${v}</option>`});
+    el.value=arr.includes(pv)?pv:'';
+  });
+  const fs=document.getElementById('f-semana'),ps=fs.value;
+  fs.innerHTML='<option value="">Todas</option>';
+  sems.forEach(s=>{fs.innerHTML+=`<option value="${s}">${s}</option>`});
+  fs.value=sems.includes(ps)?ps:'';
+  const fm=document.getElementById('f-mes'),pm=fm.value;
+  fm.innerHTML='<option value="">Todos</option>';
+  mes_.forEach(m=>{fm.innerHTML+=`<option value="${m}">${m}</option>`});
+  fm.value=mes_.includes(pm)?pm:'';
+  ['ind-atleta','comp-a1','comp-a2','comp-a3'].forEach(id=>{
+    const el=document.getElementById(id),pv=el.value;
+    el.innerHTML=id==='ind-atleta'?'<option value="">— seleccionar —</option>':'<option value="">—</option>';
+    atls.forEach(a=>{el.innerHTML+=`<option value="${a}">${a}</option>`});
+    el.value=atls.includes(pv)?pv:'';
+  });
+  document.getElementById('org-stats').textContent=`COP: ${COP_RAW.length} reg. · SND: ${SND_RAW.length} reg.`;
+}
+
+function filtered(){
+  let d=srcData();
+  const desde=document.getElementById('f-desde').value;
+  const hasta=document.getElementById('f-hasta').value;
+  const sk=document.getElementById('f-semana').value;
+  const mk=document.getElementById('f-mes').value;
+  const dk=document.getElementById('f-deporte').value;
+  const ak=document.getElementById('f-atleta').value;
+  if(desde)d=d.filter(r=>r.fecha>=desde);
+  if(hasta)d=d.filter(r=>r.fecha<=hasta);
+  if(sk)d=d.filter(r=>wk(r.fecha)===sk);
+  if(mk)d=d.filter(r=>mes(r.fecha)===mk);
+  if(dk)d=d.filter(r=>r.deporte===dk);
+  if(ak)d=d.filter(r=>r.nombre===ak);
+  const n=[desde,hasta,sk,mk,dk,ak].filter(Boolean).length;
+  const lbl=activeOrg==='all'?'COP+SND':activeOrg;
+  document.getElementById('filter-count').textContent=n?`${d.length} reg · ${lbl} · ${n} filtro${n>1?'s':''}`:d.length+' registros · '+lbl;
+  return d;
+}
+
+function clearFilters(){
+  document.getElementById('f-desde').value='2026-06-05';
+  document.getElementById('f-hasta').value='2026-06-09';
+  ['f-semana','f-mes','f-deporte','f-atleta'].forEach(id=>document.getElementById(id).value='');
+  render();
+}
+
+function render(){
+  const d=filtered();
+  renderKPIs(d);renderDepChart(d);renderSemChart(d);renderTendChart(d);renderDims(d);renderAlertas(d);renderTabla(d);
+  if(document.getElementById('tab-copvssnd').style.display!=='none')renderCopVsSnd();
+}
+
+function renderKPIs(d){
+  const n=d.length,p=n?avg(d.map(r=>r.total)):0;
+  const v=d.filter(r=>sem(r.total)==='verde').length;
+  const ro=d.filter(r=>sem(r.total)==='rojo').length;
+  const dep=[...new Set(d.map(r=>r.deporte))].length;
+  document.getElementById('kpis').innerHTML=[
+    {l:'Registros',v:n,s:dep+' deportes',c:'#185FA5',i:'ti-clipboard-list'},
+    {l:'Score promedio',v:p.toFixed(1),s:'/25 · '+semL(Math.round(p)),c:semC(Math.round(p)),i:'ti-gauge'},
+    {l:'En verde',v:v,s:(n?Math.round(v/n*100):0)+'% del plantel',c:'#1D9E75',i:'ti-circle-check'},
+    {l:'Alertas rojas',v:ro,s:(n?Math.round(ro/n*100):0)+'% requieren atención',c:'#E24B4A',i:'ti-alert-triangle'},
+  ].map(k=>`<div class="kpi"><div class="kpi-accent" style="background:${k.c}"></div>
+    <div class="lbl"><i class="ti ${k.i}" style="font-size:12px"></i>${k.l}</div>
+    <div class="val" style="color:${k.c}">${k.v}</div>
+    <div class="sub">${k.s}</div></div>`).join('');
+}
+
+function renderDepChart(d){
+  const map={};d.forEach(r=>{if(!map[r.deporte])map[r.deporte]={s:0,n:0};map[r.deporte].s+=r.total;map[r.deporte].n++;});
+  const s=Object.entries(map).map(([dep,v])=>({dep,a:v.s/v.n})).sort((a,b)=>b.a-a.a);
+  document.getElementById('cw-dep').style.height=Math.max(s.length*36+70,180)+'px';
+  if(chDep)chDep.destroy();
+  chDep=new Chart(document.getElementById('chartDep'),{type:'bar',
+    data:{labels:s.map(x=>x.dep),datasets:[{data:s.map(x=>parseFloat(x.a.toFixed(1))),backgroundColor:s.map(x=>semC(Math.round(x.a))),borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{min:0,max:25,ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},y:{ticks:{color:'#666',font:{size:11}},grid:{display:false}}}}});
+}
+
+function renderSemChart(d){
+  const v=d.filter(r=>sem(r.total)==='verde').length;
+  const a=d.filter(r=>sem(r.total)==='amarillo').length;
+  const r=d.filter(r=>sem(r.total)==='rojo').length;
+  const t=v+a+r||1,p=x=>Math.round(x/t*100);
+  document.getElementById('sem-visual').innerHTML=`
+    <div class="sem-bar"><div style="flex:${v};background:#1D9E75"></div><div style="flex:${a};background:#EF9F27"></div><div style="flex:${r};background:#E24B4A"></div></div>
+    <div class="sem-counts">
+      <span><span class="dot dot-v"></span><strong>${v}</strong> <span style="color:var(--text2)">Verde ${p(v)}%</span></span>
+      <span><span class="dot dot-a"></span><strong>${a}</strong> <span style="color:var(--text2)">Amarillo ${p(a)}%</span></span>
+      <span><span class="dot dot-r"></span><strong>${r}</strong> <span style="color:var(--text2)">Rojo ${p(r)}%</span></span>
+    </div>`;
+  if(chSem)chSem.destroy();
+  chSem=new Chart(document.getElementById('chartSem'),{type:'doughnut',
+    data:{labels:['Verde','Amarillo','Rojo'],datasets:[{data:[v,a,r],backgroundColor:['#1D9E75','#EF9F27','#E24B4A'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:false}}}});
+}
+
+function renderTendChart(d){
+  const map={};d.forEach(r=>{if(!map[r.fecha])map[r.fecha]={s:0,n:0};map[r.fecha].s+=r.total;map[r.fecha].n++;});
+  const s=Object.entries(map).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(chTend)chTend.destroy();
+  chTend=new Chart(document.getElementById('chartTend'),{type:'line',
+    data:{labels:s.map(([f])=>f.slice(5)),datasets:[
+      {data:s.map(([,v])=>parseFloat((v.s/v.n).toFixed(1))),borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',fill:true,tension:0.35,pointRadius:5,pointBackgroundColor:'#185FA5',pointBorderColor:'#fff',pointBorderWidth:2},
+      {data:s.map(()=>22),borderColor:'rgba(29,158,117,0.4)',backgroundColor:'transparent',pointRadius:0,borderDash:[4,4],borderWidth:1.5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{filter:i=>i.datasetIndex===0}},
+      scales:{y:{min:10,max:25,ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{color:'#888',font:{size:10}}}}}});
+}
+
+function renderDims(d){
+  if(!d.length){document.getElementById('dimBars').innerHTML='<p style="font-size:12px;color:var(--text2)">Sin datos</p>';return;}
+  document.getElementById('dimBars').innerHTML=DIMS.map(dim=>{
+    const a=avg(d.map(r=>r[dim.k]));const c=a>=4?'#1D9E75':a>=3?'#EF9F27':'#E24B4A';
+    return `<div class="dim-row"><span class="name">${dim.l}</span><div class="track"><div class="fill" style="width:${(a/5*100).toFixed(0)}%;background:${c}"></div></div><span class="score">${a.toFixed(1)}</span><span class="ref">/5</span></div>`;
+  }).join('');
+}
+
+function renderAlertas(d){
+  const al=d.filter(r=>sem(r.total)==='rojo').sort((a,b)=>a.total-b.total);
+  document.getElementById('alertas-count').textContent=al.length+' atletas';
+  document.getElementById('alertas-list').innerHTML=!al.length?
+    `<div style="font-size:12px;color:#1D9E75;padding:.5rem 0;display:flex;align-items:center;gap:6px"><i class="ti ti-circle-check"></i>Sin alertas activas</div>`:
+    `<div class="alert-grid">${al.slice(0,8).map(r=>`
+      <div class="alert-card">
+        <div class="avatar" style="width:30px;height:30px;font-size:10px;background:${abg(r.nombre)};color:${atxt(r.nombre)}">${ini(r.nombre)}</div>
+        <div style="flex:1;overflow:hidden">
+          <div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.nombre}</div>
+          <div style="font-size:10px;color:var(--text2)"><span class="pill pill-${r.org.toLowerCase()}">${r.org}</span> ${r.deporte}</div>
+        </div>
+        <div style="font-size:16px;font-weight:700;color:#E24B4A">${r.total}</div>
+      </div>`).join('')}</div>`;
+}
+
+function renderCopVsSnd(){
+  const cop=ALL_RAW.filter(r=>r.org==='COP'),snd=ALL_RAW.filter(r=>r.org==='SND');
+  const cA=avg(cop.map(r=>r.total)),sA=avg(snd.map(r=>r.total));
+  const mkPanel=(d,org,c)=>!d.length?'':`
+    <div class="panel" style="border-top:3px solid ${c}">
+      <div style="font-size:13px;font-weight:700;color:${c};margin-bottom:.75rem">${org}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.75rem">
+        <div class="kpi" style="padding:.6rem"><div class="lbl" style="font-size:10px">Registros</div><div class="val" style="font-size:20px;color:${c}">${d.length}</div></div>
+        <div class="kpi" style="padding:.6rem"><div class="lbl" style="font-size:10px">Promedio</div><div class="val" style="font-size:20px;color:${semC(Math.round(avg(d.map(r=>r.total))))}">${avg(d.map(r=>r.total)).toFixed(1)}</div></div>
+        <div class="kpi" style="padding:.6rem"><div class="lbl" style="font-size:10px">Rojos</div><div class="val" style="font-size:20px;color:#E24B4A">${d.filter(r=>sem(r.total)==='rojo').length}</div></div>
+      </div>
+      ${DIMS.map(dim=>{const a=avg(d.map(r=>r[dim.k]));const cl=a>=4?'#1D9E75':a>=3?'#EF9F27':'#E24B4A';return `<div class="dim-row"><span class="name">${dim.l}</span><div class="track"><div class="fill" style="width:${(a/5*100).toFixed(0)}%;background:${cl}"></div></div><span class="score">${a.toFixed(1)}</span></div>`}).join('')}
+    </div>`;
+  document.getElementById('org-kpis-grid').innerHTML=mkPanel(cop,'COP','#185FA5')+mkPanel(snd,'SND','#854F0B');
+  if(chRadar)chRadar.destroy();
+  chRadar=new Chart(document.getElementById('chartRadar'),{type:'radar',
+    data:{labels:DIMS.map(d=>d.l),datasets:[
+      {label:'COP',data:DIMS.map(d=>parseFloat(avg(cop.map(r=>r[d.k])).toFixed(2))),borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.12)',pointBackgroundColor:'#185FA5',borderWidth:2,pointRadius:3},
+      {label:'SND',data:snd.length?DIMS.map(d=>parseFloat(avg(snd.map(r=>r[d.k])).toFixed(2))):[0,0,0,0,0],borderColor:'#854F0B',backgroundColor:'rgba(133,79,11,0.12)',pointBackgroundColor:'#854F0B',borderWidth:2,pointRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{r:{min:0,max:5,ticks:{stepSize:1,color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.15)'},pointLabels:{color:'#666',font:{size:11}}}}}});
+  const deps=[...new Set([...cop,...snd].map(r=>r.deporte))].sort();
+  const h=Math.max(deps.length*30+80,180);
+  document.getElementById('cw-dep-comp').style.height=h+'px';
+  if(chDepComp)chDepComp.destroy();
+  chDepComp=new Chart(document.getElementById('chartDepComp'),{type:'bar',
+    data:{labels:deps,datasets:[
+      {label:'COP',data:deps.map(d=>{const f=cop.filter(r=>r.deporte===d);return f.length?parseFloat(avg(f.map(r=>r.total)).toFixed(1)):null}),backgroundColor:'rgba(24,95,165,0.7)',borderRadius:3,borderSkipped:false},
+      {label:'SND',data:deps.map(d=>{const f=snd.filter(r=>r.deporte===d);return f.length?parseFloat(avg(f.map(r=>r.total)).toFixed(1)):null}),backgroundColor:'rgba(133,79,11,0.7)',borderRadius:3,borderSkipped:false}
+    ]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{min:0,max:25,ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},y:{ticks:{color:'#666',font:{size:11}},grid:{display:false}}}}});
+  const allDates=[...new Set([...cop,...snd].map(r=>r.fecha))].sort();
+  const mC={},mS={};
+  cop.forEach(r=>{if(!mC[r.fecha])mC[r.fecha]={s:0,n:0};mC[r.fecha].s+=r.total;mC[r.fecha].n++;});
+  snd.forEach(r=>{if(!mS[r.fecha])mS[r.fecha]={s:0,n:0};mS[r.fecha].s+=r.total;mS[r.fecha].n++;});
+  if(chTendComp)chTendComp.destroy();
+  chTendComp=new Chart(document.getElementById('chartTendComp'),{type:'line',
+    data:{labels:allDates.map(f=>f.slice(5)),datasets:[
+      {label:'COP',data:allDates.map(f=>mC[f]?parseFloat((mC[f].s/mC[f].n).toFixed(1)):null),borderColor:'#185FA5',fill:false,tension:0.3,pointRadius:4,spanGaps:true},
+      {label:'SND',data:allDates.map(f=>mS[f]?parseFloat((mS[f].s/mS[f].n).toFixed(1)):null),borderColor:'#854F0B',fill:false,tension:0.3,pointRadius:4,spanGaps:true,borderDash:[5,3]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{min:10,max:25,ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{color:'#888',font:{size:10}}}}}});
+}
+
+let tblData=[];
+function sortTable(col){if(tblSort.col===col)tblSort.dir*=-1;else{tblSort.col=col;tblSort.dir=-1;}renderTabla(tblData)}
+function renderTabla(d){
+  tblData=d;
+  const q=(document.getElementById('tbl-search')?.value||'').toLowerCase();
+  let rows=q?d.filter(r=>r.nombre.toLowerCase().includes(q)||r.deporte.toLowerCase().includes(q)):d;
+  rows=[...rows].sort((a,b)=>{const v=a[tblSort.col]>b[tblSort.col]?1:a[tblSort.col]<b[tblSort.col]?-1:0;return v*tblSort.dir});
+  document.getElementById('tbl-count').textContent=rows.length+' registros';
+  const hc=v=>{const bg=v>=4?'#E1F5EE':v>=3?'#FAEEDA':'#FCEBEB';const fc=v>=4?'#085041':v>=3?'#633806':'#791F1F';return `<span class="heat" style="background:${bg};color:${fc}">${v}</span>`};
+  document.getElementById('tbl-body').innerHTML=rows.map(r=>`<tr>
+    <td><span class="pill pill-${r.org.toLowerCase()}">${r.org}</span></td>
+    <td style="font-weight:600;max-width:180px">
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="avatar" style="width:24px;height:24px;font-size:9px;background:${abg(r.nombre)};color:${atxt(r.nombre)}">${ini(r.nombre)}</div>
+        <span style="overflow:hidden;text-overflow:ellipsis">${r.nombre}</span>
+      </div>
+    </td>
+    <td>${r.deporte}</td><td>${r.fecha.slice(5)}</td>
+    <td style="text-align:center">${hc(r.sueno)}</td><td style="text-align:center">${hc(r.fatiga)}</td>
+    <td style="text-align:center">${hc(r.dolor)}</td><td style="text-align:center">${hc(r.estres)}</td>
+    <td style="text-align:center">${hc(r.animo)}</td>
+    <td style="font-weight:700;color:${semC(r.total)}">${r.total}/25</td>
+    <td><span class="badge badge-${sem(r.total)}">${semL(r.total)}</span></td>
+  </tr>`).join('');
+}
+
+function renderIndividual(){
+  const nombre=document.getElementById('ind-atleta').value;
+  const agrup=document.getElementById('ind-agrupacion').value;
+  const metrica=document.getElementById('ind-metrica').value;
+  const el=document.getElementById('ind-content');
+  if(!nombre){el.innerHTML='<div class="empty"><i class="ti ti-user-search"></i>Seleccioná un atleta</div>';return;}
+  const d=srcData().filter(r=>r.nombre===nombre).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  if(!d.length){el.innerHTML='<div class="empty">Sin datos</div>';return;}
+  const gFn=r=>agrup==='semana'?wk(r.fecha):agrup==='mes'?mes(r.fecha):r.fecha.slice(5);
+  const map={};d.forEach(r=>{const g=gFn(r);if(!map[g])map[g]=[];map[g].push(r[metrica])});
+  const sorted=Object.entries(map).sort();
+  const vals=sorted.map(([,v])=>parseFloat(avg(v).toFixed(2)));
+  const last=d[d.length-1];
+  const aAll=avg(d.map(r=>r[metrica]));
+  const mMax=metrica==='total'?25:5;
+  const colors=vals.map(v=>metrica==='total'?semC(Math.round(v)):v>=4?'#1D9E75':v>=3?'#EF9F27':'#E24B4A');
+  const mLabel={'total':'Score total','sueno':'Sueño','fatiga':'Fatiga','dolor':'Dolor muscular','estres':'Estrés','animo':'Estado de ánimo'}[metrica];
+  el.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;padding:.875rem 1rem;background:var(--bg2);border-radius:var(--radius-lg);margin-bottom:10px">
+      <div class="avatar" style="width:46px;height:46px;font-size:16px;background:${abg(nombre)};color:${atxt(nombre)}">${ini(nombre)}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700">${nombre}</div>
+        <div style="font-size:12px;color:var(--text2)">${last.deporte} · <span class="pill pill-${last.org.toLowerCase()}">${last.org}</span></div>
+      </div>
+      <div style="text-align:center;padding:0 14px;border-left:0.5px solid var(--border)">
+        <div style="font-size:11px;color:var(--text2)">Promedio</div>
+        <div style="font-size:24px;font-weight:700;color:${semC(Math.round(aAll))}">${aAll.toFixed(1)}</div>
+        <div style="font-size:10px;color:var(--text3)">/${mMax}</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><h3>${mLabel} — evolución</h3></div>
+      <div class="chart-wrap" style="height:190px"><canvas id="chartInd" role="img" aria-label="Evolución ${nombre}">${nombre}</canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><h3>Dimensiones — último registro (${last.fecha.slice(5)})</h3></div>
+      ${DIMS.map(dim=>{const c=last[dim.k]>=4?'#1D9E75':last[dim.k]>=3?'#EF9F27':'#E24B4A';return `<div class="dim-row"><span class="name">${dim.l}</span><div class="track"><div class="fill" style="width:${last[dim.k]/5*100}%;background:${c}"></div></div><span class="score">${last[dim.k]}</span><span class="ref">/5</span></div>`}).join('')}
+    </div>`;
+  if(chInd)chInd.destroy();
+  setTimeout(()=>{
+    chInd=new Chart(document.getElementById('chartInd'),{type:'line',
+      data:{labels:sorted.map(([k])=>k),datasets:[{data:vals,borderColor:orgC(last.org),backgroundColor:`${orgC(last.org)}11`,fill:true,tension:0.3,pointRadius:5,pointBackgroundColor:colors,pointBorderColor:'#fff',pointBorderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{min:0,max:mMax,ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{color:'#888',autoSkip:false,maxRotation:35,font:{size:10}}}}}});
+  },50);
+}
+
+function renderComparativa(){
+  const a1=document.getElementById('comp-a1').value,a2=document.getElementById('comp-a2').value,a3=document.getElementById('comp-a3').value;
+  const metrica=document.getElementById('comp-metrica').value;
+  const sel=[a1,a2,a3].filter(Boolean);
+  const el=document.getElementById('comp-content');
+  if(sel.length<2){el.innerHTML='<div class="empty"><i class="ti ti-chart-dots"></i>Seleccioná al menos 2 atletas</div>';return;}
+  const base=srcData();
+  const mMax=metrica==='total'?25:5;
+  const mLabel={'total':'Score total','sueno':'Sueño','fatiga':'Fatiga','dolor':'Dolor muscular','estres':'Estrés','animo':'Estado de ánimo'}[metrica];
+  const datasets=sel.map((nom,i)=>{const d=base.filter(r=>r.nombre===nom).sort((a,b)=>a.fecha.localeCompare(b.fecha));return {nom,d,color:PAL[i],org:d.length?d[0].org:'COP'}});
+  const allDates=[...new Set(base.filter(r=>sel.includes(r.nombre)).map(r=>r.fecha))].sort();
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-hdr"><h3>${mLabel} — comparativa</h3></div>
+      <div class="comp-legend">${sel.map((n,i)=>`<span><span style="display:inline-block;width:20px;height:3px;background:${PAL[i]};border-radius:2px"></span>${n} <span class="pill pill-${datasets[i].org.toLowerCase()}">${datasets[i].org}</span></span>`).join('')}</div>
+      <div class="chart-wrap" style="height:210px"><canvas id="chartComp" role="img" aria-label="Comparativa">Comparativa</canvas></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px">
+      ${datasets.map(({nom,d,color,org})=>{if(!d.length)return'';const vals=d.map(r=>r[metrica]),a=avg(vals),last=d[d.length-1];
+        return `<div class="panel comp-card" style="border-left-color:${color}">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <div class="avatar" style="width:30px;height:30px;font-size:11px;background:${abg(nom)};color:${atxt(nom)}">${ini(nom)}</div>
+            <div style="flex:1;overflow:hidden"><div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nom}</div>
+            <div style="font-size:10px"><span class="pill pill-${org.toLowerCase()}">${org}</span> ${d[0].deporte}</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;text-align:center">
+            <div><div style="font-size:10px;color:var(--text2)">Prom</div><div style="font-size:15px;font-weight:700;color:${color}">${a.toFixed(1)}</div></div>
+            <div><div style="font-size:10px;color:var(--text2)">Mín</div><div style="font-size:15px;font-weight:700;color:#E24B4A">${Math.min(...vals)}</div></div>
+            <div><div style="font-size:10px;color:var(--text2)">Máx</div><div style="font-size:15px;font-weight:700;color:#1D9E75">${Math.max(...vals)}</div></div>
+          </div>
+          <div style="margin-top:8px;padding-top:8px;border-top:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:10px;color:var(--text2)">Último</span>
+            <span class="badge badge-${sem(last.total)}">${last[metrica]}/${mMax}</span>
+          </div>
+        </div>`}).join('')}
+    </div>`;
+  if(chComp)chComp.destroy();
+  setTimeout(()=>{
+    chComp=new Chart(document.getElementById('chartComp'),{type:'line',
+      data:{labels:allDates.map(f=>f.slice(5)),datasets:datasets.map(({nom,d,color})=>({
+        label:nom,data:allDates.map(f=>{const r=d.find(x=>x.fecha===f);return r?r[metrica]:null}),
+        borderColor:color,backgroundColor:'transparent',tension:0.3,pointRadius:5,spanGaps:true,
+        pointBackgroundColor:allDates.map(f=>{const r=d.find(x=>x.fecha===f);return r?semC(r.total):'transparent'}),
+        pointBorderColor:color,pointBorderWidth:2}))},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{min:0,max:mMax,ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{color:'#888',autoSkip:false,maxRotation:35,font:{size:10}}}}}});
+  },50);
+}
+
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('act'));btn.classList.add('act');
+  ['resumen','copvssnd','tabla','atleta','comparativa'].forEach(t=>{document.getElementById('tab-'+t).style.display=t===tab?'block':'none'});
+  if(tab==='atleta')renderIndividual();
+  if(tab==='comparativa')renderComparativa();
+  if(tab==='copvssnd')renderCopVsSnd();
+}
+
+document.getElementById('f-desde').value='2026-06-05';
+document.getElementById('f-hasta').value='2026-06-09';
+rebuildFilters();render();
+</script>
+</body>
+</html>
